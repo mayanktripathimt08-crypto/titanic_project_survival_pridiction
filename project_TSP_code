@@ -1,0 +1,32 @@
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.model_selection import GridSearchCV
+from sklearn.metrics import classification_report, confusion_matrix
+import matplotlib.pyplot as plt
+
+# Define a range for k values
+k_range = list(range(1, 31))
+
+# Metrics to compare (Euclidean, Cosine, Chebyshev)
+metrics_to_compare = ['euclidean', 'cosine', 'chebyshev']
+
+best_estimators = {}
+results = {}
+
+for metric in metrics_to_compare:
+    print(f"\n--- Running GridSearchCV for metric: {metric.capitalize()} ---")
+    knn = KNeighborsClassifier(metric=metric)
+    param_grid = {'n_neighbors': k_range}
+    grid_search = GridSearchCV(knn, param_grid, cv=5, scoring='accuracy', n_jobs=-1)
+    grid_search.fit(X_train, y_train)
+
+    best_estimators[metric] = grid_search.best_estimator_
+    results[metric] = {
+        'best_k': grid_search.best_params_['n_neighbors'],
+        'best_score': grid_search.best_score_,
+        'cv_results': grid_search.cv_results_, # Key name is 'cv_results' here
+        'predictions': grid_search.best_estimator_.predict(X_test)
+    }
+
+    print(f"Best k for {metric.capitalize()}: {results[metric]['best_k']} (Accuracy: {results[metric]['best_score']:.4f})")
+    print(f"Classification Report for {metric.capitalize()} with best k:")
+    print(classification_report(y_test, results[metric]['predictions']))
